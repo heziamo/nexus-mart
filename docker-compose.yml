@@ -1,0 +1,153 @@
+services:
+  postgres:
+    restart: unless-stopped
+    image: postgres:16
+    environment:
+      POSTGRES_USER: yunting
+      POSTGRES_PASSWORD: yunting_dev
+      POSTGRES_DB: yunting
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/docker/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yunting"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "54329:5432"
+
+  redis:
+    restart: unless-stopped
+    image: redis:7
+    ports:
+      - "63799:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  user:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+    command: ["node", "user/index.js"]
+    environment: &svcenv
+      NODE_ENV: production
+      JWT_SECRET: ${JWT_SECRET:-yunting-compose-dev-secret}
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-yunting-compose-internal}
+      REDIS_URL: redis://redis:6379
+      USER_DATABASE_URL: postgres://yunting:yunting_dev@postgres:5432/yunting_users
+      PRODUCT_DATABASE_URL: postgres://yunting:yunting_dev@postgres:5432/yunting_products
+      CART_DATABASE_URL: postgres://yunting:yunting_dev@postgres:5432/yunting_carts
+      INVENTORY_DATABASE_URL: postgres://yunting:yunting_dev@postgres:5432/yunting_inventory
+      ORDER_DATABASE_URL: postgres://yunting:yunting_dev@postgres:5432/yunting_orders
+      PAYMENT_DATABASE_URL: postgres://yunting:yunting_dev@postgres:5432/yunting_payments
+      USER_URL: http://user:8711
+      PRODUCT_URL: http://product:8712
+      CART_URL: http://cart:8713
+      INVENTORY_URL: http://inventory:8714
+      ORDER_URL: http://order:8715
+      PAYMENT_URL: http://payment:8716
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  product:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+    command: ["node", "product/index.js"]
+    environment: *svcenv
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  inventory:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+    command: ["node", "inventory/index.js"]
+    environment: *svcenv
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  cart:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+    command: ["node", "cart/index.js"]
+    environment: *svcenv
+    depends_on:
+      product:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+
+  payment:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+    command: ["node", "payment/index.js"]
+    environment: *svcenv
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  order:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+    command: ["node", "order/index.js"]
+    environment: *svcenv
+    depends_on:
+      cart:
+        condition: service_started
+      inventory:
+        condition: service_started
+      payment:
+        condition: service_started
+
+  gateway:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+    command: ["node", "gateway/index.js"]
+    environment: *svcenv
+    ports:
+      - "8787:8787"
+    depends_on:
+      - user
+      - product
+      - cart
+      - order
+      - inventory
+
+  web:
+    restart: unless-stopped
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+    environment:
+      GATEWAY_URL: http://gateway:8787
+      JWT_SECRET: ${JWT_SECRET:-yunting-compose-dev-secret}
+    ports:
+      - "43177:43177"
+    depends_on:
+      - gateway
+
+volumes:
+  pgdata:

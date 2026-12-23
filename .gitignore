@@ -1,0 +1,8 @@
+node_modules
+.next
+.pglite
+.run
+*.log
+.env
+.env.local
+apps/web/.pglite

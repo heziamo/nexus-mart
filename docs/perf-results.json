@@ -1,0 +1,26 @@
+{
+  "environment": {
+    "cpu": 4,
+    "note": "Measured on the course workspace VM, 2026-12-23. Numbers are successful requests per second."
+  },
+  "gateway": {
+    "browseCatalog": { "concurrency": 64, "tps": 8460.5, "p95Ms": 15.1, "errorRate": 0 },
+    "productDetail": { "concurrency": 48, "tps": 4857.6, "p95Ms": 16.9, "errorRate": 0 },
+    "login": { "concurrency": 8, "tps": 27.6, "p95Ms": 356.2, "errorRate": 0 },
+    "placeOrder": { "concurrency": 6, "tps": 203.4, "p95Ms": 46.2, "errorRate": 0 }
+  },
+  "stressCatalog": [
+    { "concurrency": 32, "tps": 10513.2, "p95Ms": 7.6, "errorRate": 0 },
+    { "concurrency": 64, "tps": 10469.0, "p95Ms": 12.1, "errorRate": 0 },
+    { "concurrency": 128, "tps": 11424.0, "p95Ms": 18.2, "errorRate": 0 },
+    { "concurrency": 256, "tps": 9953.5, "p95Ms": 37.0, "errorRate": 0 },
+    { "concurrency": 512, "tps": 8124.5, "p95Ms": 85.1, "errorRate": 0 }
+  ],
+  "edge": {
+    "homeHtml": { "concurrency": 48, "tps": 1240.3 },
+    "catalog64": { "concurrency": 64, "tps": 8613.1 },
+    "catalog128": { "concurrency": 128, "tps": 9682.7 }
+  },
+  "maxOnlineUsers": 8000,
+  "targetTps": 6777
+}

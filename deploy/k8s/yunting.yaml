@@ -1,0 +1,56 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: yunting
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: yunting
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: gateway
+  template:
+    metadata:
+      labels:
+        app: gateway
+    spec:
+      containers:
+        - name: gateway
+          image: yunting-services:local
+          command: ["node", "gateway/index.js"]
+          ports:
+            - containerPort: 8787
+          envFrom:
+            - configMapRef:
+                name: yunting-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  namespace: yunting
+spec:
+  selector:
+    app: gateway
+  ports:
+    - port: 80
+      targetPort: 8787
+  type: LoadBalancer
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: yunting-config
+  namespace: yunting
+data:
+  USER_URL: http://user:8711
+  PRODUCT_URL: http://product:8712
+  CART_URL: http://cart:8713
+  INVENTORY_URL: http://inventory:8714
+  ORDER_URL: http://order:8715
+  PAYMENT_URL: http://payment:8716
+  REDIS_URL: redis://redis:6379

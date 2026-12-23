@@ -1,0 +1,18 @@
+{
+  "name": "yunting-services",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start:user": "node user/index.js",
+    "start:product": "node product/index.js",
+    "start:cart": "node cart/index.js",
+    "start:inventory": "node inventory/index.js",
+    "start:order": "node order/index.js",
+    "start:payment": "node payment/index.js",
+    "start:gateway": "node gateway/index.js"
+  },
+  "dependencies": {
+    "ioredis": "^5.8.2",
+    "pg": "^8.16.3"
+  }
+}
